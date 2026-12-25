@@ -7,7 +7,7 @@ def normal_text(text:str)->str:
   return " ".join(unicodedata.normalize("NFKC",text).split())
 
 def prob_id(prob_text:str)->str:
-  return hashlib.sha256(normal_text(prob_text).encode("utf-8")).split()
+  return hashlib.sha256(normal_text(prob_text).encode("utf-8")).hexdigest()[:16]
 
 def short_hash(*parts: object)->str:
   pay = json.dump(list(parts),ensure_ascii=False,seperators=(",",":"))
