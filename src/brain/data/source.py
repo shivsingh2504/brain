@@ -64,3 +64,31 @@ def file_sha256(path:Path)->str:
     for ch in iter(lambda : f.read(1 << 20),b""):
       dig.update(ch)
   return dig.hexdigest()
+
+def iter_jsonl(path: Path) -> Iterator[tuple[int, str, Any]]:
+    check_file(path)
+    with path.open("r", encoding="utf-8") as f:
+        for line_no, line in enumerate(f, start=1):
+            text = line.strip()
+            if not text:
+                continue
+            try:
+                value = json.loads(text)
+            except json.JSONDecodeError as exc:
+                raise SourceError(f"{path}:{line_no}: not valid JSON ({exc.msg} at column {exc.colno}).") from None
+            yield line_no, text, value
+
+
+def iter_prm800k(data_dir: Path) -> Iterator[SourceLine]:
+    for name, phase, kind in PRM800K_FILES:
+        for line_no, text, value in iter_jsonl(data_dir / name):
+            yield SourceLine(name, phase, kind, line_no, hashlib.sha256(text.encode("utf-8")).hexdigest(), value)
+
+
+def raise_if_errors(errors: list[str], what: str) -> None:
+    if not errors:
+        return
+    shown = "\n  ".join(errors[:MAX_ERRORS_SHOWN])
+    more = len(errors) - MAX_ERRORS_SHOWN
+    tail = f"\n  ... and {more} more" if more > 0 else ""
+    raise SourceError(f"{len(errors)} problem(s) in {what}; the input does not match the documented format:\n  {shown}{tail}")
