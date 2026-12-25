@@ -134,8 +134,8 @@ def validate_solution(rec: Any) -> list[str]:
     if not isinstance(rec, dict):
         return ["line is not a JSON object"]
     errors: list[str] = []
-    is_str = lambda v: isinstance(v, str)  # noqa: E731
-    is_bool = lambda v: isinstance(v, bool)  # noqa: E731
+    is_str = lambda v: isinstance(v, str)  
+    is_bool = lambda v: isinstance(v, bool)  
     _check(errors, rec, "labeler", is_str, "a string")
     _check(errors, rec, "timestamp", is_str, "a string")
     _check(errors, rec, "generation", lambda v: v is None or _is_int(v), "an integer or null")
@@ -157,3 +157,84 @@ def validate_solution(rec: Any) -> list[str]:
             for i, step in enumerate(label["steps"]):
                 errors.extend(_validate_step(step, f"label.steps[{i}]: "))
     return errors
+  
+  
+def human_text(human: str | dict) -> str:
+    return human if isinstance(human, str) else human["text"]
+
+
+def human_flagged(human: str | dict) -> bool | None:
+    return human.get("flagged") if isinstance(human, dict) else None
+
+def index_prm800k(data_dir: Path) -> PrmIndex:
+    index = PrmIndex()
+    errors: list[str] = []
+    seen: dict[str, tuple[str, int, str]] = {}
+    line_counts: Counter = Counter()
+    for src in iter_prm800k(data_dir):
+        line_counts[src.file_name] += 1
+        where = f"{data_dir / src.file_name}:{src.line_no}: "
+        problems = validate_solution(src.record)
+        if problems:
+            errors.extend(where + p for p in problems)
+            continue
+        rec = src.record
+        pid = prob_id(rec["question"]["problem"])
+        index.problem_text.setdefault(pid, normal_text(rec["question"]["problem"]))
+        (index.in_test_file if src.file_kind == "test" else index.in_train_file).add(pid)
+        sid = sol_id(rec["labeler"], rec["timestamp"], pid)
+        prior = seen.get(sid)
+        if prior is None:
+            seen[sid] = (src.file_name, src.line_no, src.line_sha256)
+        elif prior[2] == src.line_sha256:
+            index.duplicate_lines.add((src.file_name, src.line_no))
+        else:
+            errors.append(
+                f"{where}same labeler, timestamp, and problem as {prior[0]}:{prior[1]} but different content, "
+                "so `solution_id` would not be unique."
+            )
+    raise_if_errors(errors, "the PRM800K files")
+    index.files = [
+        {"name": name, "path": str(data_dir / name), "sha256": file_sha256(data_dir / name), "lines": line_counts[name]}
+        for name, _, _ in PRM800K_FILES
+    ]
+    return index
+  
+def parse_level(value: Any) -> int | None:
+    if _is_int(value):
+        return value
+    if isinstance(value, str):
+        match = _LEVEL.fullmatch(value.strip())
+        if match:
+            return int(match.group(1))
+    return None
+  
+def load_math_splits(split_dir: Path) -> tuple[dict[str, MathProblem], Counter, list[dict[str, Any]]]:
+    problems: dict[str, MathProblem] = {}
+    stats: Counter = Counter()
+    errors: list[str] = []
+    for name, split in MATH_SPLIT_FILES:
+        path = split_dir / name
+        for line_no, _, obj in iter_jsonl(path):
+            where = f"{path}:{line_no}: "
+            if not isinstance(obj, dict) or not isinstance(obj.get("problem"), str) or not obj["problem"].strip():
+                errors.append(f"{where}expected an object with a non-empty string `problem`")
+                continue
+            pid = prob_id(obj["problem"])
+            prior = problems.get(pid)
+            if prior is not None:
+                if prior.split != split:
+                    errors.append(f"{where}problem {pid} is also in math_splits/{prior.split}.jsonl; MATH train and test must be disjoint.")
+                else:
+                    stats[f"{split}_duplicate_lines"] += 1
+                continue
+            level = parse_level(obj.get("level"))
+            subject = obj.get("subject") if isinstance(obj.get("subject"), str) else None
+            unique_id = obj.get("unique_id") if isinstance(obj.get("unique_id"), str) else None
+            stats["level_unparsed"] += level is None
+            stats["subject_missing"] += subject is None
+            stats[f"{split}_problems"] += 1
+            problems[pid] = MathProblem(split, subject, level, unique_id, normal_text(obj["problem"]))
+    raise_if_errors(errors, "the MATH split files")
+    files = [{"name": name, "path": str(split_dir / name), "sha256": file_sha256(split_dir / name)} for name, _ in MATH_SPLIT_FILES]
+    return problems, stats, files
