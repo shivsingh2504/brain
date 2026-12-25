@@ -1,0 +1,20 @@
+# Phase 1 dataset preparation. Relative paths resolve against the directory you run from.
+
+[paths]
+# The prm800k/data folder of a Git LFS clone of https://github.com/openai/prm800k
+prm800k_data_dir = "data/raw/prm800k/prm800k/data"
+# The prm800k/math_splits folder of the same clone (train.jsonl, test.jsonl)
+math_splits_dir = "data/raw/prm800k/prm800k/math_splits"
+output_dir = "data/prepared/v1"
+
+[split]
+# Phase 0, Section 6.1. Changing any value here produces a different split manifest.
+split_salt = "brain-phase0-v1"
+val_salt = "brain-phase0-val-v1"
+val_percent = 10
+near_duplicate_threshold = 0.9
+shingle_size = 5
+
+[output]
+# Gzip reference_steps.jsonl deterministically (fixed header time).
+compress_steps = true
