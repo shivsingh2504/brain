@@ -92,3 +92,68 @@ def raise_if_errors(errors: list[str], what: str) -> None:
     more = len(errors) - MAX_ERRORS_SHOWN
     tail = f"\n  ... and {more} more" if more > 0 else ""
     raise SourceError(f"{len(errors)} problem(s) in {what}; the input does not match the documented format:\n  {shown}{tail}")
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _check(errors: list[str], obj: dict, key: str, ok, expected: str, where: str = "", required: bool = True) -> bool:
+    if key not in obj:
+        if required:
+            errors.append(f"{where}missing field `{key}`")
+        return False
+    if not ok(obj[key]):
+        errors.append(f"{where}`{key}` must be {expected}, got {obj[key]!r:.60}")
+        return False
+    return True
+  
+def _validate_step(step: Any, where: str) -> list[str]:
+    if not isinstance(step, dict):
+        return [f"{where}step is not an object"]
+    errors: list[str] = []
+    has_list = _check(errors, step, "completions", lambda v: v is None or isinstance(v, list), "a list or null", where)
+    _check(
+        errors, step, "human_completion",
+        lambda v: v is None or isinstance(v, str) or (isinstance(v, dict) and isinstance(v.get("text"), str)),
+        "null, a string, or an object with a string `text`", where,
+    )
+    comps = (step["completions"] or []) if has_list else []
+    n = len(comps)
+    _check(errors, step, "chosen_completion", lambda v: v is None or (_is_int(v) and 0 <= v < n), f"null or an index below {n}", where)
+    for j, comp in enumerate(comps):
+        cw = f"{where}completions[{j}]: "
+        if not isinstance(comp, dict):
+            errors.append(f"{cw}completion is not an object")
+            continue
+        _check(errors, comp, "text", lambda v: isinstance(v, str), "a string", cw)
+        _check(errors, comp, "rating", lambda v: v is None or (_is_int(v) and v in RATINGS), "-1, 0, 1, or null", cw)
+        _check(errors, comp, "flagged", lambda v: v is None or isinstance(v, bool), "true, false, or null", cw, required=False)
+    return errors
+  
+def validate_solution(rec: Any) -> list[str]:
+    if not isinstance(rec, dict):
+        return ["line is not a JSON object"]
+    errors: list[str] = []
+    is_str = lambda v: isinstance(v, str)  # noqa: E731
+    is_bool = lambda v: isinstance(v, bool)  # noqa: E731
+    _check(errors, rec, "labeler", is_str, "a string")
+    _check(errors, rec, "timestamp", is_str, "a string")
+    _check(errors, rec, "generation", lambda v: v is None or _is_int(v), "an integer or null")
+    _check(errors, rec, "is_quality_control_question", is_bool, "true or false")
+    _check(errors, rec, "is_initial_screening_question", is_bool, "true or false")
+    if _check(errors, rec, "question", lambda v: isinstance(v, dict), "an object"):
+        q = rec["question"]
+        _check(errors, q, "problem", lambda v: isinstance(v, str) and v.strip() != "", "a non-empty string", "question: ")
+        _check(errors, q, "ground_truth_answer", lambda v: v is None or isinstance(v, str), "a string or null", "question: ", required=False)
+        _check(
+            errors, q, "pre_generated_steps",
+            lambda v: v is None or (isinstance(v, list) and all(isinstance(s, str) for s in v)),
+            "a list of strings or null", "question: ", required=False,
+        )
+    if _check(errors, rec, "label", lambda v: isinstance(v, dict), "an object"):
+        label = rec["label"]
+        _check(errors, label, "finish_reason", lambda v: isinstance(v, str) and v in FINISH_REASONS, f"one of {sorted(FINISH_REASONS)}", "label: ")
+        if _check(errors, label, "steps", lambda v: isinstance(v, list), "a list", "label: "):
+            for i, step in enumerate(label["steps"]):
+                errors.extend(_validate_step(step, f"label.steps[{i}]: "))
+    return errors
