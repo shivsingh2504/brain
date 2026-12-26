@@ -11,9 +11,11 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+ml = ["torch>=2.2"]
 
 [project.scripts]
 brain-prepare-data = "brain.data.prepare:main"
+brain-train-verifier = "brain.verifier.train:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

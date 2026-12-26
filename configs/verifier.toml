@@ -1,0 +1,28 @@
+
+[paths]
+steps_path = "data/prepared/v1/reference_steps.jsonl.gz"
+manifest_path = "data/prepared/v1/split_manifest.jsonl"
+output_dir = "artifacts/verifier/v1"
+
+[features]
+num_buckets = 262144
+max_features = 512
+
+[model]
+embed_dim = 64
+hidden_dim = 128
+dropout = 0.2
+
+[train]
+epochs = 6
+patience = 2
+batch_size = 512
+learning_rate = 0.002
+weight_decay = 0.0
+aux_weight = 0.5
+seed = 1234
+threads = 0
+
+[eval]
+ece_bins = 15
+bootstrap_resamples = 1000
