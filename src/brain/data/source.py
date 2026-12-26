@@ -11,6 +11,10 @@ from typing import Any
 
 from brain.data.ids import normal_text, prob_id, sol_id
 
+
+class SourceError(ValueError):
+    """Input files do not match the expected PRM800K/MATH format."""
+
 PRM800K_FILES = (
     ("phase1_train.jsonl", 1, "train"),
     ("phase1_test.jsonl", 1, "test"),
@@ -48,6 +52,7 @@ class PrmIndex:
     in_test_file: set[str] = field(default_factory=set)
     dup_lines: set[tuple[str, int]] = field(default_factory=set)
     files: list[dict[str, Any]] = field(default_factory=list)
+    duplicate_lines: set[tuple[str, int]] = field(default_factory=set)
     
 def check_file(path:Path)->None:
   if not path.is_file():
