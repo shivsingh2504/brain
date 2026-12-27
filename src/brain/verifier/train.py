@@ -97,8 +97,8 @@ def fit_temperature(logits: torch.Tensor, targets: torch.Tensor) -> float:
 
 def fit_heuristic(train: SplitData) -> Callable[[SplitData], torch.Tensor]:
     """Logistic regression on step length, step position, and number count (Phase 0 baseline 2)."""
-    mean, std = train.heuristics.mean(0), train.heuristics.std(0).clamp_min(1e-6)
-    x = (train.heuristics - mean) / std
+    mean, std = train.hue.mean(0), train.hue.std(0).clamp_min(1e-6)
+    x = (train.hue - mean) / std
     weight, bias = torch.zeros(3, requires_grad=True), torch.zeros(1, requires_grad=True)
     optimizer = torch.optim.LBFGS([weight, bias], max_iter=200, line_search_fn="strong_wolfe")
 
@@ -110,7 +110,7 @@ def fit_heuristic(train: SplitData) -> Callable[[SplitData], torch.Tensor]:
 
     optimizer.step(closure)
     w, b = weight.detach(), bias.detach()
-    return lambda data: torch.sigmoid(((data.heuristics - mean) / std) @ w + b)
+    return lambda data: torch.sigmoid(((data.hue - mean) / std) @ w + b)
 
 
 def run(cfg: VerifierConfig, force: bool = False) -> dict[str, Any]:
