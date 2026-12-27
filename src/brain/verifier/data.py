@@ -30,7 +30,7 @@ class SplitData:
     starts: torch.Tensor      
     y_bin: torch.Tensor       
     y3: torch.Tensor          
-    heu: torch.Tensor 
+    hue: torch.Tensor
     phase: torch.Tensor       
     n_votes: torch.Tensor     
     problems: list[str]
@@ -186,7 +186,7 @@ def load_splits(
             starts=_tensor(starts, torch.int64),
             y_bin=_tensor(y_bin, torch.float32),
             y3=_tensor(y3, torch.int64),
-            heuristics=_tensor(heuristics, torch.float32).reshape(-1, 3),
+            hue=_tensor(heuristics, torch.float32).reshape(-1, 3),
             phase=_tensor(phase, torch.int64),
             n_votes=_tensor(votes, torch.int64),
             problems=problems,
