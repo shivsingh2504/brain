@@ -12,6 +12,7 @@ _TABLES = {
 }
 
 class VerifierConfigError(ValueError):
+    pass
   
 @dataclass(frozen=True)
 class VerifierConfig:

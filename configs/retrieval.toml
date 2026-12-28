@@ -1,0 +1,14 @@
+[paths]
+steps_path = "data/prepared/v1/reference_steps.jsonl.gz"
+checkpoint_path = "artifacts/verifier/v1/verifier.pt"
+output_dir = "artifacts/retrieval/v1"
+
+[search]
+neighbors = 10
+hnsw_m = 16
+ef_construction = 200
+ef_search = 64
+
+[map]
+map_sample_size = 20000
+seed = 1234
