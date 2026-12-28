@@ -13,3 +13,16 @@ def load_step_model(check_path:Path)->tuple[StepRiskModel,int,int]:
   max_features = int(check["features"]["max_features"])
   return model,num_buc,max_features
 
+@torch.no_grad()
+def embed_steps(
+    model: StepRiskModel,
+    texts: Sequence[str],
+    num_buc: int,
+    max_features: int,
+) -> np.ndarray:
+    if not texts:
+        return np.empty((0, model.arch["embed_dim"]), dtype=np.float32)
+
+    ids, off = encode(texts, num_buc, max_features)
+    vectors = model.embedding(ids, off)
+    return vectors.cpu().numpy().astype(np.float32)
