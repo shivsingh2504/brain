@@ -12,6 +12,7 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 ml = ["torch>=2.2"]
+viz = ["plotly>=5.20", "dash>=2.16"]
 
 [project.scripts]
 brain-prepare-data = "brain.data.prepare:main"

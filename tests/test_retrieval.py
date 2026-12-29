@@ -113,18 +113,3 @@ def test_map_on_changed_or_off_leaves_risk_unchanged(tmp_path: Path) -> None:
 def test_config_refuses_test_queries(tmp_path: Path) -> None:
     with pytest.raises(RetrievalConfigError, match="test stays frozen"):
         RetrievalConfig(tmp_path, tmp_path, tmp_path, tmp_path, tmp_path, query_split="test")
-i told codex this - i need you to make a list of concepts used in phase 1-3 like IT SHOULD HAVE EACH AND EVERY TOPIC MAJOR OR NICHE i need to know cuz interivewers can ask any fukcing thing so i need to stay ready is the list correct cross check analyse do everything u need to fucking do and tell me if the list covers everything if not then add it
-Codex's list doesn't cover everything. Most of its definitions are right, but 11 claims are wrong about your code and it leaves out about 60 topics. I checked it against the code on origin/main and the PRM800K README. The corrected full list, with missing topics marked (new), is in Phase 1–3 interview concepts, artifact.
-
-The most dangerous errors, because an interviewer who opens your repo will find them:
-
-Near-duplicate detection is never run. The shingle and Jaccard code exists and has tests, but prepare.py never calls it.
-Phase 1 doesn't deduplicate. It detects duplicate lines but still writes them. Merging into units, majority vote, and dropping ties all happen in Phase 2.
-Quality-control questions aren't excluded. Only the screening questions are.
-Temperature scaling only calibrates the binary risk score. The three-class probabilities are uncalibrated.
-ECE uses equal-mass bins, not the usual equal-width bins.
-Phase 3 is only config on origin/main. There's no embedding, index, or map code yet. Your new config will also fail once you write a loader, because the TOML keys don't match the dataclass fields (checkpoint_path vs check_path, neighbors vs neighbor, ef_construction vs ef_con). It also has no manifest path to enforce a train-only index.
-UMAP doesn't need the parametric version to place new points. Plain UMAP has transform(), and parametric UMAP runs on TensorFlow, not PyTorch.
-The biggest gap is the paper context. Codex never mentions "Let's Verify Step by Step", process vs outcome reward models (PRM vs ORM), best-of-N reranking, or how Phase 2 data was collected with active learning. The document also adds HNSW internals, how to measure recall when neighbors tie, the kNN-baseline gate you haven't run yet, and 14 likely interview questions with two-sentence answers.
-
-Check two numbers in your report.md before quoting them: best epoch = 1 and neutral recall = 0.012. That file isn't in the repo, so I couldn't confirm them.

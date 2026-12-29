@@ -1,14 +1,30 @@
+# Phase 3 reference retrieval and 2D map. Relative paths resolve against the directory you run from.
+
 [paths]
 steps_path = "data/prepared/v1/reference_steps.jsonl.gz"
+manifest_path = "data/prepared/v1/split_manifest.jsonl"
+# The frozen Phase 2 checkpoint. Phase 3 only reads it.
 checkpoint_path = "artifacts/verifier/v1/verifier.pt"
-output_dir = "artifacts/retrieval/v1"
+index_dir = "indexes/reference_steps/v1"
+report_dir = "artifacts/retrieval/v1"
 
-[search]
-neighbors = 10
-hnsw_m = 16
-ef_construction = 200
-ef_search = 64
+[index]
+n_lists = 1024
+kmeans_sample = 200000
+kmeans_iters = 15
+encode_batch_size = 4096
+seed = 1234
+threads = 0
+
+[eval]
+# val_select or val_calibrate only; the loader refuses test.
+query_split = "val_select"
+n_queries = 1000
+k = 10
+# Chosen before the build; the sweep below reports the trade-off on validation queries.
+n_probe = 16
+n_probe_sweep = [4, 8, 16, 32, 64]
 
 [map]
-map_sample_size = 20000
-seed = 1234
+points_per_label = 8000
+neighbors_shown = 5
