@@ -35,7 +35,7 @@ class RetrievalConfig:
     query_split: str = "val_select"
     n_queries: int = 1000
     k: int = 10
-    n_probe: int = 16
+    n_probe: int = 64
     n_probe_sweep: tuple[int, ...] = (4, 8, 16, 32, 64)
     points_per_label: int = 8000
     neighbors_shown: int = 5

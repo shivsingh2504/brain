@@ -21,8 +21,8 @@ threads = 0
 query_split = "val_select"
 n_queries = 1000
 k = 10
-# Chosen before the build; the sweep below reports the trade-off on validation queries.
-n_probe = 16
+# Chosen from the v1 sweep on val_select queries: Recall@10 0.986 at p50 6.8 ms (16 gave 0.837).
+n_probe = 64
 n_probe_sweep = [4, 8, 16, 32, 64]
 
 [map]
