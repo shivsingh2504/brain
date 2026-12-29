@@ -90,10 +90,13 @@ def build_figure(steps: list[dict[str, Any]], human_labels: list[int | None], th
     if show_map:
         for label, (name, color, symbol) in LABEL_STYLE.items():
             ids = sample[label]
+            label_count = int((index.refs.label3 == label).sum())
+            label_share = label_count / index.refs.n
             xy = index.train_xy[ids]
             counts = index.refs.counts[ids].tolist()
             fig.add_trace(go.Scattergl(
-                x=xy[:, 0].tolist(), y=xy[:, 1].tolist(), mode="markers", name=f"{name}, {len(ids)} shown",
+                x=xy[:, 0].tolist(), y=xy[:, 1].tolist(), mode="markers",
+                name=f"{name} ({label_share:.1%} of index; {len(ids):,} shown)",
                 marker={"color": color, "symbol": symbol, "size": 6, "opacity": 0.45},
                 text=[f"train ref {int(i)}: {_short(index.refs.texts[int(i)])}<br>rows -1/0/+1: {c[0]}/{c[1]}/{c[2]}"
                       for i, c in zip(ids, counts)],
